@@ -24,6 +24,7 @@ import type {
 import VChart from 'vue-echarts';
 import type { DataPoint, PollutantConfig, PollutantKey, ZoomRange } from '../types';
 
+// Enregistre uniquement les modules ECharts nécessaires (tree-shaking + rendu Canvas performant).
 use([
   CanvasRenderer,
   LineChart,
@@ -67,6 +68,7 @@ const chartOption = computed<EChartsOption>(() => {
     p[props.pollutantKey],
   ]);
 
+  // Lignes horizontales de seuils OMS générées dynamiquement depuis config.json.
   const markLineData = props.pollutant.thresholds.map((threshold) => ({
     name: threshold.label,
     yAxis: threshold.value,
@@ -177,6 +179,7 @@ const chartOption = computed<EChartsOption>(() => {
   };
 });
 
+// Propage la fenêtre visible (en %) au parent pour mettre à jour ThresholdSummary.
 function handleDataZoom(event: {
   start?: number;
   end?: number;

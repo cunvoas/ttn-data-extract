@@ -1,3 +1,5 @@
+//! Couche d'accès PostgreSQL asynchrone via `sqlx::PgPool`.
+
 use std::time::Duration;
 
 use chrono::{DateTime, SecondsFormat, Utc};

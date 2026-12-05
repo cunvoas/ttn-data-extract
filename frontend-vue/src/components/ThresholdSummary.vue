@@ -13,6 +13,7 @@ const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
   timeStyle: 'short',
 });
 
+// Calcule moyenne, pic maximal et dépassements des seuils OMS sur les points visibles (zoom inclus).
 const stats = computed(() => {
   const valid = props.points
     .map((p) => ({ t: p.t, value: p[props.pollutantKey] }))

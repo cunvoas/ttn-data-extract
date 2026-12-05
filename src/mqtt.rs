@@ -1,3 +1,5 @@
+//! Worker MQTT asynchrone (`rumqttc`) abonné aux uplinks TTN v3 (`v3/+/devices/+/up`).
+
 use std::fmt;
 use std::time::Duration;
 
@@ -21,6 +23,7 @@ pub struct MqttConfig {
     pub api_key: String,
 }
 
+// Masque `api_key` dans les logs Debug pour éviter toute fuite de secret.
 impl fmt::Debug for MqttConfig {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("MqttConfig")
@@ -42,6 +45,7 @@ pub async fn run_worker(cfg: MqttConfig, db_pool: PgPool) {
     opts.set_credentials(format!("{}@ttn", cfg.app_id), &cfg.api_key);
     opts.set_keep_alive(Duration::from_secs(MQTT_KEEP_ALIVE_SECS));
 
+    // Active TLS automatiquement sur le port standard MQTTS (8883).
     if cfg.port == MQTT_TLS_PORT {
         opts.set_transport(Transport::tls_with_default_config());
     }
@@ -50,6 +54,7 @@ pub async fn run_worker(cfg: MqttConfig, db_pool: PgPool) {
 
     loop {
         match eventloop.poll().await {
+            // Ré-abonnement systématique sur ConnAck (connexion initiale + après chaque reconnexion).
             Ok(Event::Incoming(Packet::ConnAck(_))) => {
                 eprintln!("[mqtt] Connected to {}:{}", cfg.broker, cfg.port);
                 if let Err(err) = mqtt_client

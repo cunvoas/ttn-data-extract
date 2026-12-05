@@ -1,3 +1,5 @@
+//! Routes HTTP REST (`actix-web`) exposant l'état du service et les mesures PostgreSQL.
+
 use actix_web::{HttpResponse, Responder, get, web};
 use serde_json::json;
 use sqlx::PgPool;
@@ -14,6 +16,7 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
         .service(device_series);
 }
 
+/// `GET /health` : vérifie que le serveur HTTP et PostgreSQL répondent.
 #[get("/health")]
 async fn health(db_client: web::Data<PgPool>) -> impl Responder {
     match db::health_check(&db_client).await {
@@ -26,6 +29,7 @@ async fn health(db_client: web::Data<PgPool>) -> impl Responder {
     }
 }
 
+/// `GET /api/devices` : liste tous les `device_id` distincts enregistrés.
 #[get("/api/devices")]
 async fn list_devices(db_client: web::Data<PgPool>) -> impl Responder {
     match db::list_devices(&db_client).await {
@@ -37,6 +41,7 @@ async fn list_devices(db_client: web::Data<PgPool>) -> impl Responder {
     }
 }
 
+/// `GET /api/devices/{device_id}/latest` : dernière mesure connue pour un capteur (404 si absent).
 #[get("/api/devices/{device_id}/latest")]
 async fn latest_measurement(
     db_client: web::Data<PgPool>,
@@ -52,6 +57,7 @@ async fn latest_measurement(
     }
 }
 
+/// `GET /api/devices/{device_id}/history?limit=50` : historique brut récent (borné dans `1..=1000`).
 #[get("/api/devices/{device_id}/history")]
 async fn device_history(
     db_client: web::Data<PgPool>,
@@ -70,6 +76,8 @@ async fn device_history(
     }
 }
 
+/// `GET /api/devices/{device_id}/series?from=...&to=...&bucket=30m|1h|6h|1d` :
+/// retourne des moyennes agrégées au même format compact que les JSON statiques.
 #[get("/api/devices/{device_id}/series")]
 async fn device_series(
     db_client: web::Data<PgPool>,

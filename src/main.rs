@@ -1,3 +1,7 @@
+//! Point d'entrée du microservice `ttn-data-extract` :
+//! charge la configuration, applique les migrations SQL, démarre le worker MQTT
+//! en tâche de fond Tokio puis expose l'API REST `actix-web`.
+
 use std::env;
 use std::error::Error;
 
@@ -61,6 +65,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     db::migrate(&db_pool).await?;
     eprintln!("[db] Pool connected and migrations applied");
 
+    // PgPool est basé sur Arc en interne : clone peu coûteux partagé entre MQTT et HTTP.
     let mqtt_db = db_pool.clone();
     tokio::spawn(async move {
         mqtt::run_worker(config.mqtt, mqtt_db).await;

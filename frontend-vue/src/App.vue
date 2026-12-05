@@ -13,6 +13,7 @@ import type {
   ZoomRange,
 } from './types';
 
+// Mapping entre onglets de période, pas d'agrégation API et fenêtre par défaut (en jours).
 const PERIOD_TABS: { key: PeriodKind; label: string; bucket: BucketKey; days: number }[] = [
   { key: 'week', label: 'Semaine (30 min)', bucket: '30m', days: 7 },
   { key: 'month', label: 'Mois (1 h)', bucket: '1h', days: 30 },
@@ -39,6 +40,7 @@ const zoomRange = ref<ZoomRange>({ startPercent: 0, endPercent: 100 });
 const loading = ref(true);
 const errorMessage = ref<string | null>(null);
 
+// Cache mémoire par clé (`static:<fichier>` ou `api:<url>`) pour éviter de re-télécharger les périodes déjà vues.
 const dataCache = new Map<string, DataPoint[]>();
 
 const pollutantKeys = computed<PollutantKey[]>(() =>
@@ -53,6 +55,7 @@ const canToggleApi = computed(() => Boolean(config.value?.dataSource.apiBaseUrl?
 
 const availableFiles = computed(() => manifest.value?.periods[selectedPeriod.value] ?? []);
 
+// Découpe les points sur la fenêtre actuellement zoomée afin de recalculer la synthèse OMS en temps réel.
 const visiblePoints = computed(() => {
   if (points.value.length === 0) return [];
   const startIdx = Math.floor((zoomRange.value.startPercent / 100) * points.value.length);
@@ -60,6 +63,7 @@ const visiblePoints = computed(() => {
   return points.value.slice(startIdx, Math.max(startIdx + 1, endIdx));
 });
 
+// Construit une URL relative (`./...`) ou absolue selon la présence de `staticBaseUrl`.
 function joinBase(base: string, relPath: string): string {
   const cleanRel = relPath.replace(/^\/+/, '');
   const trimmed = base.trim().replace(/\/+$/, '');

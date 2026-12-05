@@ -1,3 +1,5 @@
+/** Contrats TypeScript partagés entre config.json, les JSON statiques/API et les composants Vue. */
+
 export type PollutantKey = 'pm25' | 'pm10';
 export type PeriodKind = 'week' | 'month' | 'quarter' | 'year';
 export type DataSourceMode = 'static' | 'api';

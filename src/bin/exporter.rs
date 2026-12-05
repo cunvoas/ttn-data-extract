@@ -1,3 +1,6 @@
+//! Binaire CLI d'export JSON partitionné par périodes calendaires fixes
+//! (`week`, `month`, `quarter`, `year`) + manifeste `index.json` pour `frontend-vue`.
+
 use std::env;
 use std::error::Error;
 use std::fs;
