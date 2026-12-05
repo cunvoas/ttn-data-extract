@@ -1,6 +1,12 @@
 {
   "stationName": "Station Lille-Fives",
-  "sourceAttribution": "Source : Capteur LoRaWAN TTN / ATMO Hauts-de-France",
+  "sourceAttribution": "Source : Capteur LoRaWAN TTN",
+  "dataSource": {
+    "mode": "static",
+    "staticBaseUrl": "",
+    "apiBaseUrl": "http://localhost:8080",
+    "deviceId": "v2-arduino-sensor"
+  },
   "pollutants": {
     "pm25": {
       "label": "PM2.5",
@@ -43,23 +49,6 @@
           "description": "Ligne directrice OMS (2021) en moyenne annuelle : 15 µg/m³ pour protéger la santé respiratoire."
         }
       ]
-    }
-  },
-  "resolutions": {
-    "30min": {
-      "label": "30 min",
-      "description": "Dernières 48 heures",
-      "file": "data/30min.json"
-    },
-    "daily": {
-      "label": "Jour",
-      "description": "12 derniers mois",
-      "file": "data/daily.json"
-    },
-    "weekly": {
-      "label": "Semaine",
-      "description": "Tout l'historique",
-      "file": "data/weekly.json"
     }
   }
 }

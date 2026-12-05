@@ -85,6 +85,27 @@ async fn end_to_end_db_and_api_routes() {
     assert_eq!(history.len(), 1);
     assert_eq!(history[0]["payload"]["pm2_5"], 9.51);
 
+    // GET /api/devices/{id}/series?from=...&to=...&bucket=30m
+    let req = test::TestRequest::get()
+        .uri(&format!(
+            "/api/devices/{device_id}/series?from=2026-12-01T09:00:00Z&to=2026-12-01T10:00:00Z&bucket=30m"
+        ))
+        .to_request();
+    let series: Vec<Value> = test::call_and_read_body_json(&app, req).await;
+    assert_eq!(series.len(), 1);
+    assert_eq!(series[0]["t"], "2026-12-01T09:00:00Z");
+    assert_eq!(series[0]["pm25"], 9.5);
+    assert_eq!(series[0]["pm10"], 7.7);
+
+    // GET /api/devices/{id}/series with invalid bucket -> 400
+    let req = test::TestRequest::get()
+        .uri(&format!(
+            "/api/devices/{device_id}/series?from=2026-12-01T09:00:00Z&to=2026-12-01T10:00:00Z&bucket=invalid"
+        ))
+        .to_request();
+    let resp = test::call_service(&app, req).await;
+    assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+
     sqlx::query("DELETE FROM measurements WHERE device_id = $1")
         .bind(device_id)
         .execute(&pool)

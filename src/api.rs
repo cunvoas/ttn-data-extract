@@ -3,14 +3,15 @@ use serde_json::json;
 use sqlx::PgPool;
 
 use crate::db;
-use crate::models::HistoryQuery;
+use crate::models::{HistoryQuery, SeriesBucket, SeriesQuery};
 
 /// Registers all HTTP routes on the Actix service config.
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(health)
         .service(list_devices)
         .service(latest_measurement)
-        .service(device_history);
+        .service(device_history)
+        .service(device_series);
 }
 
 #[get("/health")]
@@ -59,10 +60,46 @@ async fn device_history(
 ) -> impl Responder {
     let limit = query.resolved_limit();
     match db::device_history(&db_client, &device_id, limit).await {
-        Ok(measurements) => HttpResponse::Ok().json(measurements),
+        Ok(measurements) => HttpResponse::Ok()
+            .insert_header(("Access-Control-Allow-Origin", "*"))
+            .json(measurements),
         Err(err) => {
             eprintln!("[api] Failed to fetch history for {device_id}: {err}");
             HttpResponse::InternalServerError().json(json!({ "error": "database error" }))
+        }
+    }
+}
+
+#[get("/api/devices/{device_id}/series")]
+async fn device_series(
+    db_client: web::Data<PgPool>,
+    device_id: web::Path<String>,
+    query: web::Query<SeriesQuery>,
+) -> impl Responder {
+    if query.from >= query.to {
+        return HttpResponse::BadRequest()
+            .insert_header(("Access-Control-Allow-Origin", "*"))
+            .json(json!({ "error": "'from' must be earlier than 'to'" }));
+    }
+
+    let bucket = match SeriesBucket::parse(query.bucket.as_deref()) {
+        Ok(b) => b,
+        Err(msg) => {
+            return HttpResponse::BadRequest()
+                .insert_header(("Access-Control-Allow-Origin", "*"))
+                .json(json!({ "error": msg }));
+        }
+    };
+
+    match db::device_series(&db_client, &device_id, query.from, query.to, bucket).await {
+        Ok(points) => HttpResponse::Ok()
+            .insert_header(("Access-Control-Allow-Origin", "*"))
+            .json(points),
+        Err(err) => {
+            eprintln!("[api] Failed to fetch series for {device_id}: {err}");
+            HttpResponse::InternalServerError()
+                .insert_header(("Access-Control-Allow-Origin", "*"))
+                .json(json!({ "error": "database error" }))
         }
     }
 }

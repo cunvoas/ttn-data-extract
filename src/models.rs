@@ -52,6 +52,43 @@ pub struct HistoryQuery {
     pub limit: Option<i64>,
 }
 
+/// Query parameters for `GET /api/devices/{device_id}/series`.
+#[derive(Debug, Deserialize)]
+pub struct SeriesQuery {
+    pub from: DateTime<Utc>,
+    pub to: DateTime<Utc>,
+    pub bucket: Option<String>,
+}
+
+/// Supported aggregation bucket sizes for `/api/devices/{device_id}/series`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SeriesBucket {
+    ThirtyMin,
+    OneHour,
+    SixHours,
+    OneDay,
+}
+
+impl SeriesBucket {
+    pub fn parse(raw: Option<&str>) -> Result<Self, String> {
+        match raw.unwrap_or("1h") {
+            "30m" | "30min" => Ok(Self::ThirtyMin),
+            "1h" | "hour" => Ok(Self::OneHour),
+            "6h" => Ok(Self::SixHours),
+            "1d" | "day" => Ok(Self::OneDay),
+            other => Err(format!("invalid bucket '{other}' (expected 30m|1h|6h|1d)")),
+        }
+    }
+}
+
+/// Compact aggregated point shared between static JSON exports and `/series`.
+#[derive(Debug, Serialize, PartialEq)]
+pub struct AirPoint {
+    pub t: String,
+    pub pm25: Option<f64>,
+    pub pm10: Option<f64>,
+}
+
 const DEFAULT_HISTORY_LIMIT: i64 = 50;
 const MAX_HISTORY_LIMIT: i64 = 1000;
 

@@ -1,5 +1,7 @@
 export type PollutantKey = 'pm25' | 'pm10';
-export type ResolutionKey = '30min' | 'daily' | 'weekly';
+export type PeriodKind = 'week' | 'month' | 'quarter' | 'year';
+export type DataSourceMode = 'static' | 'api';
+export type BucketKey = '30m' | '1h' | '6h' | '1d';
 
 export interface ThresholdConfig {
   label: string;
@@ -16,17 +18,30 @@ export interface PollutantConfig {
   thresholds: ThresholdConfig[];
 }
 
-export interface ResolutionConfig {
-  label: string;
-  description: string;
-  file: string;
+export interface DataSourceConfig {
+  mode: DataSourceMode;
+  staticBaseUrl: string;
+  apiBaseUrl: string;
+  deviceId: string;
 }
 
 export interface AppConfig {
   stationName: string;
   sourceAttribution: string;
+  dataSource: DataSourceConfig;
   pollutants: Record<PollutantKey, PollutantConfig>;
-  resolutions: Record<ResolutionKey, ResolutionConfig>;
+}
+
+export interface PeriodEntry {
+  id: string;
+  label: string;
+  file: string;
+}
+
+export interface IndexManifest {
+  generatedAt: string;
+  deviceId?: string;
+  periods: Record<PeriodKind, PeriodEntry[]>;
 }
 
 export interface DataPoint {

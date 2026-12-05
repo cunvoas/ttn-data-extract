@@ -1,0 +1,84 @@
+{
+  "generatedAt": "2026-12-05T22:00:00Z",
+  "deviceId": "v2-arduino-sensor",
+  "periods": {
+    "week": [
+      {
+        "id": "2026-W49",
+        "label": "Semaine 49 (2026)",
+        "file": "data/week/2026-W49.json"
+      },
+      {
+        "id": "2026-W48",
+        "label": "Semaine 48 (2026)",
+        "file": "data/week/2026-W48.json"
+      },
+      {
+        "id": "2026-W47",
+        "label": "Semaine 47 (2026)",
+        "file": "data/week/2026-W47.json"
+      },
+      {
+        "id": "2026-W46",
+        "label": "Semaine 46 (2026)",
+        "file": "data/week/2026-W46.json"
+      }
+    ],
+    "month": [
+      {
+        "id": "2026-12",
+        "label": "Décembre 2026",
+        "file": "data/month/2026-12.json"
+      },
+      {
+        "id": "2026-11",
+        "label": "Novembre 2026",
+        "file": "data/month/2026-11.json"
+      },
+      {
+        "id": "2026-10",
+        "label": "Octobre 2026",
+        "file": "data/month/2026-10.json"
+      },
+      {
+        "id": "2026-09",
+        "label": "Septembre 2026",
+        "file": "data/month/2026-09.json"
+      }
+    ],
+    "quarter": [
+      {
+        "id": "2026-Q4",
+        "label": "T4 2026 (Oct–Déc)",
+        "file": "data/quarter/2026-Q4.json"
+      },
+      {
+        "id": "2026-Q3",
+        "label": "T3 2026 (Juil–Sep)",
+        "file": "data/quarter/2026-Q3.json"
+      },
+      {
+        "id": "2026-Q2",
+        "label": "T2 2026 (Avr–Juin)",
+        "file": "data/quarter/2026-Q2.json"
+      },
+      {
+        "id": "2026-Q1",
+        "label": "T1 2026 (Jan–Mar)",
+        "file": "data/quarter/2026-Q1.json"
+      }
+    ],
+    "year": [
+      {
+        "id": "2026",
+        "label": "Année 2026",
+        "file": "data/year/2026.json"
+      },
+      {
+        "id": "2025",
+        "label": "Année 2025",
+        "file": "data/year/2025.json"
+      }
+    ]
+  }
+}
