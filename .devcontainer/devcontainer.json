@@ -1,0 +1,16 @@
+{
+  "name": "ttn-data-extract (Rust + PostgreSQL)",
+  "dockerComposeFile": "compose.yaml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/ttn-data-extract",
+  "forwardPorts": [8080],
+  "postCreateCommand": "cargo test -- --include-ignored",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer",
+        "tamasfe.even-better-toml"
+      ]
+    }
+  }
+}

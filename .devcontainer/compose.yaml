@@ -1,0 +1,36 @@
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/rust:1-bookworm
+    volumes:
+      - ..:/workspaces/ttn-data-extract:cached
+      - cargo_target:/workspaces/ttn-data-extract/target
+    working_dir: /workspaces/ttn-data-extract
+    command: sleep infinity
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://ttn_user:change_me@db:5432/ttn_db
+      API_PORT: "8080"
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ttn_user
+      POSTGRES_PASSWORD: change_me
+      POSTGRES_DB: ttn_db
+    ports:
+      - "127.0.0.1:54321:5432"
+    volumes:
+      - ../sql/02_schema.sql:/docker-entrypoint-initdb.d/02_schema.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ttn_user -d ttn_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  cargo_target:

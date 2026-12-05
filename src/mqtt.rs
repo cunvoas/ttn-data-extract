@@ -1,0 +1,106 @@
+use std::fmt;
+use std::time::Duration;
+
+use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS, Transport};
+use sqlx::PgPool;
+
+use crate::db;
+use crate::models::TtnUplink;
+
+const TTN_UPLINK_TOPIC: &str = "v3/+/devices/+/up";
+const MQTT_TLS_PORT: u16 = 8883;
+const MQTT_KEEP_ALIVE_SECS: u64 = 30;
+const MQTT_CHANNEL_CAP: usize = 64;
+const RECONNECT_BACKOFF_SECS: u64 = 5;
+
+#[derive(Clone)]
+pub struct MqttConfig {
+    pub broker: String,
+    pub port: u16,
+    pub app_id: String,
+    pub api_key: String,
+}
+
+impl fmt::Debug for MqttConfig {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("MqttConfig")
+            .field("broker", &self.broker)
+            .field("port", &self.port)
+            .field("app_id", &self.app_id)
+            .field("api_key", &"[REDACTED]")
+            .finish()
+    }
+}
+
+/// Runs the TTN v3 MQTT consumer loop until the process shuts down.
+///
+/// Errors are logged and retried with a fixed backoff so transient network or
+/// broker outages never crash the HTTP server.
+pub async fn run_worker(cfg: MqttConfig, db_pool: PgPool) {
+    let client_id = format!("ttn-data-extract-{}", cfg.app_id);
+    let mut opts = MqttOptions::new(client_id, &cfg.broker, cfg.port);
+    opts.set_credentials(format!("{}@ttn", cfg.app_id), &cfg.api_key);
+    opts.set_keep_alive(Duration::from_secs(MQTT_KEEP_ALIVE_SECS));
+
+    if cfg.port == MQTT_TLS_PORT {
+        opts.set_transport(Transport::tls_with_default_config());
+    }
+
+    let (mqtt_client, mut eventloop) = AsyncClient::new(opts, MQTT_CHANNEL_CAP);
+
+    loop {
+        match eventloop.poll().await {
+            Ok(Event::Incoming(Packet::ConnAck(_))) => {
+                eprintln!("[mqtt] Connected to {}:{}", cfg.broker, cfg.port);
+                if let Err(err) = mqtt_client
+                    .subscribe(TTN_UPLINK_TOPIC, QoS::AtLeastOnce)
+                    .await
+                {
+                    eprintln!("[mqtt] Failed to subscribe to {TTN_UPLINK_TOPIC}: {err}");
+                }
+            }
+            Ok(Event::Incoming(Packet::Publish(publish))) => {
+                handle_publish(&db_pool, &publish.payload).await;
+            }
+            Ok(_) => {}
+            Err(err) => {
+                eprintln!(
+                    "[mqtt] Connection error: {err}. Retrying in {RECONNECT_BACKOFF_SECS}s..."
+                );
+                tokio::time::sleep(Duration::from_secs(RECONNECT_BACKOFF_SECS)).await;
+            }
+        }
+    }
+}
+
+async fn handle_publish(db_pool: &PgPool, raw_payload: &[u8]) {
+    let uplink = match TtnUplink::from_slice(raw_payload) {
+        Ok(u) => u,
+        Err(err) => {
+            eprintln!("[mqtt] Invalid TTN uplink JSON: {err}");
+            return;
+        }
+    };
+
+    let Some(decoded_payload) = uplink.uplink_message.decoded_payload else {
+        eprintln!(
+            "[mqtt] Skipping uplink for {}: missing decoded_payload",
+            uplink.end_device_ids.device_id
+        );
+        return;
+    };
+
+    if let Err(err) = db::insert_measurement(
+        db_pool,
+        &uplink.end_device_ids.device_id,
+        uplink.received_at,
+        &decoded_payload,
+    )
+    .await
+    {
+        eprintln!(
+            "[mqtt] Failed to persist measurement for {}: {err}",
+            uplink.end_device_ids.device_id
+        );
+    }
+}

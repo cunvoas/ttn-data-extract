@@ -1,0 +1,65 @@
+{
+  "stationName": "Station Lille-Fives",
+  "sourceAttribution": "Source : Capteur LoRaWAN TTN / ATMO Hauts-de-France",
+  "pollutants": {
+    "pm25": {
+      "label": "PM2.5",
+      "unit": "µg/m³",
+      "color": "#1e3a8a",
+      "thresholds": [
+        {
+          "label": "Seuil OMS 24 h",
+          "value": 15,
+          "color": "#ef4444",
+          "lineStyle": "dashed",
+          "description": "Ligne directrice OMS (2021) sur 24 heures : 15 µg/m³ à ne pas dépasser plus de 3 à 4 jours par an."
+        },
+        {
+          "label": "Seuil OMS annuel",
+          "value": 5,
+          "color": "#f59e0b",
+          "lineStyle": "dotted",
+          "description": "Ligne directrice OMS (2021) en moyenne annuelle : 5 µg/m³ pour limiter l'exposition chronique aux particules fines."
+        }
+      ]
+    },
+    "pm10": {
+      "label": "PM10",
+      "unit": "µg/m³",
+      "color": "#1e3a8a",
+      "thresholds": [
+        {
+          "label": "Seuil OMS 24 h",
+          "value": 45,
+          "color": "#ef4444",
+          "lineStyle": "dashed",
+          "description": "Ligne directrice OMS (2021) sur 24 heures : 45 µg/m³ à ne pas dépasser plus de 3 à 4 jours par an."
+        },
+        {
+          "label": "Seuil OMS annuel",
+          "value": 15,
+          "color": "#f59e0b",
+          "lineStyle": "dotted",
+          "description": "Ligne directrice OMS (2021) en moyenne annuelle : 15 µg/m³ pour protéger la santé respiratoire."
+        }
+      ]
+    }
+  },
+  "resolutions": {
+    "30min": {
+      "label": "30 min",
+      "description": "Dernières 48 heures",
+      "file": "data/30min.json"
+    },
+    "daily": {
+      "label": "Jour",
+      "description": "12 derniers mois",
+      "file": "data/daily.json"
+    },
+    "weekly": {
+      "label": "Semaine",
+      "description": "Tout l'historique",
+      "file": "data/weekly.json"
+    }
+  }
+}
