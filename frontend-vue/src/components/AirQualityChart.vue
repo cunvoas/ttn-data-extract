@@ -180,12 +180,9 @@ const chartOption = computed<EChartsOption>(() => {
 });
 
 // Propage la fenêtre visible (en %) au parent pour mettre à jour ThresholdSummary.
-function handleDataZoom(event: {
-  start?: number;
-  end?: number;
-  batch?: Array<{ start?: number; end?: number }>;
-}) {
-  const payload = event.batch?.[0] ?? event;
+function handleDataZoom(event: Record<string, unknown>) {
+  const batch = Array.isArray(event.batch) ? event.batch : undefined;
+  const payload = (batch?.[0] as Record<string, unknown> | undefined) ?? event;
   const startPercent = typeof payload.start === 'number' ? payload.start : 0;
   const endPercent = typeof payload.end === 'number' ? payload.end : 100;
   emit('zoomChange', { startPercent, endPercent });
