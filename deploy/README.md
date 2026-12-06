@@ -14,20 +14,28 @@ Les binaires et assets sont **compilés sur le poste de build** (hors Docker), p
 ```mermaid
 flowchart LR
     subgraph BUILD["Poste de build"]
-        PR[deploy/rust/prepare.sh<br/>cargo build --release]
-        PF[deploy/front/prepare.sh<br/>npm run build + healthcheck]
+        PR["deploy/rust/prepare.sh<br/>cargo build --release"]
+        PF["deploy/front/prepare.sh<br/>npm run build + healthcheck"]
     end
-
-    PR -->|scp| SR[/Serveur prod<br/>docker/ttn-rust/]
-    PF -->|scp| SF[/Serveur prod<br/>docker/ttn-front/]
 
     subgraph PROD["Serveur de production (Docker / ttn-vlan)"]
-        SR --> CR[ttn-data-extract<br/>distroless :7082→8080]
-        SF --> CF[ttn-frontend<br/>distroless :7083→8080]
-        CR <--> PG[(PostgreSQL)]
-        CR --> LOG[${VOLUMES_PATH}/log/ttn<br/>rotation 1 sem. × 2 .gz]
-        CFG[${VOLUMES_PATH}/front/ttn/config.json] --> CF
+        SR["docker/ttn-rust/"]
+        SF["docker/ttn-front/"]
+        CR["ttn-data-extract<br/>distroless :7082 -> 8080"]
+        CF["ttn-frontend<br/>distroless :7083 -> 8080"]
+        PG[("PostgreSQL")]
+        LOG["VOLUMES_PATH/log/ttn<br/>rotation 1 sem. x 2 .gz"]
+        CFG["VOLUMES_PATH/front/ttn/config.json"]
+
+        SR --> CR
+        SF --> CF
+        CR <--> PG
+        CR --> LOG
+        CFG --> CF
     end
+
+    PR -->|scp| SR
+    PF -->|scp| SF
 ```
 
 ---
