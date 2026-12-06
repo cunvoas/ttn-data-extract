@@ -26,6 +26,7 @@ rustc-ice-*.txt
 # Local secrets & runtime logs
 .env
 .env.*.local
+secret.env
 !.env.example
 logs/
 
