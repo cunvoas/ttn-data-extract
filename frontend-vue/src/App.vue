@@ -113,7 +113,7 @@ async function fetchJsonCached(cacheKey: string, url: string): Promise<void> {
 async function loadStaticIndex(): Promise<void> {
   if (!config.value || manifest.value) return;
   const url = joinBase(config.value.dataSource.staticBaseUrl, 'data/index.json');
-  const response = await fetch(url);
+  const response = await fetch(url, { cache: 'no-cache' });
   if (!response.ok) {
     throw new Error(`Impossible de charger ${url} (HTTP ${response.status})`);
   }

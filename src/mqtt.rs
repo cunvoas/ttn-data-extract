@@ -3,6 +3,7 @@
 use std::fmt;
 use std::time::Duration;
 
+use log::{debug, error, info, warn};
 use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS, Transport};
 use sqlx::PgPool;
 
@@ -56,12 +57,12 @@ pub async fn run_worker(cfg: MqttConfig, db_pool: PgPool) {
         match eventloop.poll().await {
             // Ré-abonnement systématique sur ConnAck (connexion initiale + après chaque reconnexion).
             Ok(Event::Incoming(Packet::ConnAck(_))) => {
-                eprintln!("[mqtt] Connected to {}:{}", cfg.broker, cfg.port);
+                info!("Connected to MQTT broker {}:{}", cfg.broker, cfg.port);
                 if let Err(err) = mqtt_client
                     .subscribe(TTN_UPLINK_TOPIC, QoS::AtLeastOnce)
                     .await
                 {
-                    eprintln!("[mqtt] Failed to subscribe to {TTN_UPLINK_TOPIC}: {err}");
+                    error!("Failed to subscribe to {TTN_UPLINK_TOPIC}: {err}");
                 }
             }
             Ok(Event::Incoming(Packet::Publish(publish))) => {
@@ -69,9 +70,7 @@ pub async fn run_worker(cfg: MqttConfig, db_pool: PgPool) {
             }
             Ok(_) => {}
             Err(err) => {
-                eprintln!(
-                    "[mqtt] Connection error: {err}. Retrying in {RECONNECT_BACKOFF_SECS}s..."
-                );
+                warn!("MQTT connection error: {err}. Retrying in {RECONNECT_BACKOFF_SECS}s...");
                 tokio::time::sleep(Duration::from_secs(RECONNECT_BACKOFF_SECS)).await;
             }
         }
@@ -82,14 +81,14 @@ async fn handle_publish(db_pool: &PgPool, raw_payload: &[u8]) {
     let uplink = match TtnUplink::from_slice(raw_payload) {
         Ok(u) => u,
         Err(err) => {
-            eprintln!("[mqtt] Invalid TTN uplink JSON: {err}");
+            warn!("Invalid TTN uplink JSON: {err}");
             return;
         }
     };
 
     let Some(decoded_payload) = uplink.uplink_message.decoded_payload else {
-        eprintln!(
-            "[mqtt] Skipping uplink for {}: missing decoded_payload",
+        warn!(
+            "Skipping uplink for {}: missing decoded_payload",
             uplink.end_device_ids.device_id
         );
         return;
@@ -103,9 +102,14 @@ async fn handle_publish(db_pool: &PgPool, raw_payload: &[u8]) {
     )
     .await
     {
-        eprintln!(
-            "[mqtt] Failed to persist measurement for {}: {err}",
+        error!(
+            "Failed to persist measurement for {}: {err}",
             uplink.end_device_ids.device_id
+        );
+    } else {
+        debug!(
+            "Persisted uplink for {} at {}",
+            uplink.end_device_ids.device_id, uplink.received_at
         );
     }
 }

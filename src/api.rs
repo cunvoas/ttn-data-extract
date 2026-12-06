@@ -1,6 +1,7 @@
 //! Routes HTTP REST (`actix-web`) exposant l'état du service et les mesures PostgreSQL.
 
 use actix_web::{HttpResponse, Responder, get, web};
+use log::error;
 use serde_json::json;
 use sqlx::PgPool;
 
@@ -22,7 +23,7 @@ async fn health(db_client: web::Data<PgPool>) -> impl Responder {
     match db::health_check(&db_client).await {
         Ok(()) => HttpResponse::Ok().json(json!({ "status": "ok", "database": "up" })),
         Err(err) => {
-            eprintln!("[api] Health check DB failure: {err}");
+            error!("Health check DB failure: {err}");
             HttpResponse::ServiceUnavailable()
                 .json(json!({ "status": "degraded", "database": "down" }))
         }
@@ -35,7 +36,7 @@ async fn list_devices(db_client: web::Data<PgPool>) -> impl Responder {
     match db::list_devices(&db_client).await {
         Ok(devices) => HttpResponse::Ok().json(devices),
         Err(err) => {
-            eprintln!("[api] Failed to list devices: {err}");
+            error!("Failed to list devices: {err}");
             HttpResponse::InternalServerError().json(json!({ "error": "database error" }))
         }
     }
@@ -51,7 +52,7 @@ async fn latest_measurement(
         Ok(Some(measurement)) => HttpResponse::Ok().json(measurement),
         Ok(None) => HttpResponse::NotFound().json(json!({ "error": "device not found" })),
         Err(err) => {
-            eprintln!("[api] Failed to fetch latest for {device_id}: {err}");
+            error!("Failed to fetch latest for {device_id}: {err}");
             HttpResponse::InternalServerError().json(json!({ "error": "database error" }))
         }
     }
@@ -70,7 +71,7 @@ async fn device_history(
             .insert_header(("Access-Control-Allow-Origin", "*"))
             .json(measurements),
         Err(err) => {
-            eprintln!("[api] Failed to fetch history for {device_id}: {err}");
+            error!("Failed to fetch history for {device_id}: {err}");
             HttpResponse::InternalServerError().json(json!({ "error": "database error" }))
         }
     }
@@ -104,7 +105,7 @@ async fn device_series(
             .insert_header(("Access-Control-Allow-Origin", "*"))
             .json(points),
         Err(err) => {
-            eprintln!("[api] Failed to fetch series for {device_id}: {err}");
+            error!("Failed to fetch series for {device_id}: {err}");
             HttpResponse::InternalServerError()
                 .insert_header(("Access-Control-Allow-Origin", "*"))
                 .json(json!({ "error": "database error" }))

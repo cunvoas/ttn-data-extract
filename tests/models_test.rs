@@ -75,3 +75,15 @@ fn clamps_history_limit() {
     assert_eq!(HistoryQuery { limit: Some(25) }.resolved_limit(), 25);
     assert_eq!(HistoryQuery { limit: Some(9999) }.resolved_limit(), 1000);
 }
+
+#[test]
+fn parses_log4rs_yaml_with_weekly_gzip_rolling_file() {
+    let cfg = log4rs::config::load_config_file("log4rs.yaml", Default::default())
+        .expect("log4rs.yaml must be valid");
+    assert!(
+        cfg.appenders()
+            .iter()
+            .any(|appender| appender.name() == "rolling_file"),
+        "rolling_file appender must be registered"
+    );
+}

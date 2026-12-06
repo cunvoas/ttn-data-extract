@@ -23,10 +23,18 @@ rustc-ice-*.txt
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 
-# Local secrets
+# Local secrets & runtime logs
 .env
 .env.*.local
 !.env.example
+logs/
+
+# Staged prod binaries/secrets in deploy/
+deploy/rust/ttn-data-extract
+deploy/rust/healthcheck
+deploy/rust/secret.env
+deploy/front/healthcheck
+deploy/front/dist/
 
 # Vue 3 / Vite / Node
 node_modules/

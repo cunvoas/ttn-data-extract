@@ -8,6 +8,13 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use chrono::{DateTime, Datelike, NaiveDate, SecondsFormat, TimeZone, Utc, Weekday};
+use log::{info, warn};
+use log4rs::{
+    Config,
+    append::console::ConsoleAppender,
+    config::{Appender, Root},
+    encode::pattern::PatternEncoder,
+};
 use serde::Serialize;
 use sqlx::{PgPool, postgres::PgPoolOptions};
 
@@ -416,7 +423,7 @@ async fn export_partition(
         fs::create_dir_all(parent)?;
     }
     fs::write(&full_path, serde_json::to_string(&points)?)?;
-    eprintln!("[exporter] Wrote {count} points to {}", full_path.display());
+    info!("Wrote {count} points to {}", full_path.display());
     Ok(count)
 }
 
@@ -442,8 +449,37 @@ async fn fetch_time_bounds(
     Ok(bounds.min_at.zip(bounds.max_at))
 }
 
+fn init_logging() -> Result<(), Box<dyn Error>> {
+    let path = env::var("LOG4RS_CONFIG")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| "log4rs.yaml".to_string());
+
+    if Path::new(&path).exists() {
+        log4rs::init_file(&path, Default::default())?;
+        return Ok(());
+    }
+
+    let stdout = ConsoleAppender::builder()
+        .encoder(Box::new(PatternEncoder::new(
+            "{d(%Y-%m-%dT%H:%M:%S%.3fZ)(utc)} {l:<5} [{t}] {m}{n}",
+        )))
+        .build();
+    let cfg = Config::builder()
+        .appender(Appender::builder().build("stdout", Box::new(stdout)))
+        .build(
+            Root::builder()
+                .appender("stdout")
+                .build(log::LevelFilter::Info),
+        )?;
+    log4rs::init_config(cfg)?;
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
+    init_logging()?;
+
     let cli = parse_args(env::args()).map_err(|err| {
         format!(
             "{err}\nUsage: exporter [--mode current|backfill] [--period week|month|quarter|year]"
@@ -486,7 +522,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         Mode::Backfill => {
             let Some((min_dt, max_dt)) = fetch_time_bounds(&pool, device_id.as_deref()).await?
             else {
-                eprintln!("[exporter] No measurements found in database");
+                warn!("No measurements found in database");
                 write_index(&output_dir, device_id.as_deref(), now)?;
                 return Ok(());
             };
@@ -506,10 +542,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     }
 
     write_index(&output_dir, device_id.as_deref(), now)?;
-    eprintln!(
-        "[exporter] Updated {}",
-        output_dir.join("index.json").display()
-    );
+    info!("Updated {}", output_dir.join("index.json").display());
 
     Ok(())
 }

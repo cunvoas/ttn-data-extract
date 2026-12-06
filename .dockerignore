@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+.devcontainer
+target
+frontend-vue/node_modules
+frontend-vue/dist
+deploy
+tests
+README.md
