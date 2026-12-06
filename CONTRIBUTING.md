@@ -19,7 +19,7 @@ Si tu découvres Rust, voici deux excellentes ressources gratuites :
 ## Démarrer en local
 
 ### Option rapide — Dev Container (VS Code)
-Ouvrir le dépôt dans VS Code → **Dev Containers: Reopen in Container** (Rust + PostgreSQL 17 prêt à l'emploi sur `127.0.0.1:54321`).
+Ouvrir le dépôt dans VS Code → **Dev Containers: Reopen in Container** (Rust + PostgreSQL 18 prêt à l'emploi sur `127.0.0.1:54321`).
 
 ### En local
 ```bash

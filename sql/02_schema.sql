@@ -1,7 +1,7 @@
 -- Schéma PostgreSQL pour ttn-data-extract (idempotent, aussi embarqué au démarrage dans src/db.rs)
 
 CREATE TABLE IF NOT EXISTS measurements (
-    id          BIGSERIAL   PRIMARY KEY,
+    id          BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     device_id   TEXT        NOT NULL,
     received_at TIMESTAMPTZ NOT NULL,
     payload     JSONB       NOT NULL

@@ -40,7 +40,7 @@ flowchart LR
 ```text
 ttn-data-extract/
 ├── .devcontainer/
-│   ├── compose.yaml              # Stack Rust + PostgreSQL 17 (port hôte 54321)
+│   ├── compose.yaml              # Stack Rust + PostgreSQL 18 (port hôte 54321)
 │   └── devcontainer.json         # Configuration VS Code Dev Containers
 ├── .github/
 │   ├── dependabot.yml            # PR auto minor/patch pour Cargo et npm
@@ -115,7 +115,7 @@ cargo run
 
 ### Avec Dev Container (VS Code / Docker Compose)
 
-Ouvrir le dossier dans VS Code et lancer **Dev Containers: Reopen in Container** (démarre Rust + PostgreSQL 17 pré-initialisé avec `sql/02_schema.sql`), ou en ligne de commande :
+Ouvrir le dossier dans VS Code et lancer **Dev Containers: Reopen in Container** (démarre Rust + PostgreSQL 18 pré-initialisé avec `sql/02_schema.sql`), ou en ligne de commande :
 
 ```bash
 docker compose -f .devcontainer/compose.yaml up -d db
@@ -203,7 +203,7 @@ npm run preview  # prévisualisation du build dist/
 
 ## Dev Container & Tests
 
-Le dossier `.devcontainer/` fournit un environnement isolé **Rust + PostgreSQL 17** prêt pour les tests d'intégration sans impacter le poste hôte :
+Le dossier `.devcontainer/` fournit un environnement isolé **Rust + PostgreSQL 18** prêt pour les tests d'intégration sans impacter le poste hôte :
 - Le service `db` initialise automatiquement `sql/02_schema.sql` et est exposé sur `127.0.0.1:54321` (interne `db:5432`) pour éviter tout conflit avec un PostgreSQL déjà installé sur le port `5432`.
 - Le volume nommé `cargo_target` isole le dossier `target/` du conteneur de celui de l'hôte (évite les conflits de permissions root/utilisateur).
 

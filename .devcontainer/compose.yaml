@@ -16,19 +16,36 @@ services:
   db:
     image: postgres:18-alpine3.24
     restart: unless-stopped
+    shm_size: 256m
     environment:
       POSTGRES_USER: ttn_user
       POSTGRES_PASSWORD: change_me
       POSTGRES_DB: ttn_db
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --data-checksums"
+    command:
+      - postgres
+      - -c
+      - io_method=worker
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - effective_cache_size=512MB
+      - -c
+      - max_connections=50
+      - -c
+      - log_min_duration_statement=500
     ports:
       - "127.0.0.1:54321:5432"
     volumes:
       - ../sql/02_schema.sql:/docker-entrypoint-initdb.d/02_schema.sql:ro
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ttn_user -d ttn_db"]
       interval: 3s
       timeout: 3s
+      start_period: 5s
       retries: 10
 
 volumes:
