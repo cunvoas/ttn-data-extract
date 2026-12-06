@@ -12,7 +12,7 @@ use crate::models::TtnUplink;
 
 const TTN_UPLINK_TOPIC: &str = "v3/+/devices/+/up";
 const MQTT_TLS_PORT: u16 = 8883;
-const MQTT_KEEP_ALIVE_SECS: u64 = 30;
+const MQTT_KEEP_ALIVE_SECS: u16 = 30;
 const MQTT_CHANNEL_CAP: usize = 64;
 const RECONNECT_BACKOFF_SECS: u64 = 5;
 
@@ -42,16 +42,18 @@ impl fmt::Debug for MqttConfig {
 /// broker outages never crash the HTTP server.
 pub async fn run_worker(cfg: MqttConfig, db_pool: PgPool) {
     let client_id = format!("ttn-data-extract-{}", cfg.app_id);
-    let mut opts = MqttOptions::new(client_id, &cfg.broker, cfg.port);
-    opts.set_credentials(format!("{}@ttn", cfg.app_id), &cfg.api_key);
-    opts.set_keep_alive(Duration::from_secs(MQTT_KEEP_ALIVE_SECS));
+    let mut opts = MqttOptions::new(client_id, (cfg.broker.as_str(), cfg.port));
+    opts.set_credentials(format!("{}@ttn", cfg.app_id), cfg.api_key);
+    opts.set_keep_alive(MQTT_KEEP_ALIVE_SECS);
 
     // Active TLS automatiquement sur le port standard MQTTS (8883).
     if cfg.port == MQTT_TLS_PORT {
         opts.set_transport(Transport::tls_with_default_config());
     }
 
-    let (mqtt_client, mut eventloop) = AsyncClient::new(opts, MQTT_CHANNEL_CAP);
+    let (mqtt_client, mut eventloop) = AsyncClient::builder(opts)
+        .capacity(MQTT_CHANNEL_CAP)
+        .build();
 
     loop {
         match eventloop.poll().await {
